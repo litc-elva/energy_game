@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>電電小熊的能量魔法屋 - 特殊教育科學互動遊戲</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    background: #111827;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+  /* 頂部選單導航 */
+  header {
+    background: #1f2937;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #374151;
+    z-index: 100;
+  }
+  h1 {
+    font-size: 1.35rem;
+    color: #fbbf24;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-buttons {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-group {
+    padding: 10px 18px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    outline: none;
+  }
+  .btn-a { background: #3b82f6; color: white; }
+  .btn-b { background: #10b981; color: white; }
+  .btn-c { background: #ec4899; color: white; }
+  .btn-group.active {
+    box-shadow: 0 0 0 4px #fbbf24, 0 4px 12px rgba(0,0,0,0.5);
+    transform: scale(1.05);
+  }
+  .sound-tip {
+    font-size: 0.9rem;
+    color: #9ca3af;
+  }
+
+  /* 遊戲主要舞台 */
+  main {
+    flex: 1;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .game-container {
+    width: 100%;
+    max-width: 1100px;
+    height: 85vh;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    border-radius: 24px;
+    padding: 14px;
+  }
+  .game-container.active {
+    display: flex;
+  }
+
+  /* ========== A組 樣式 (實物圖卡與能量圖卡選項) ========== */
+  #game-a {
+    background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+    border: 4px solid #3b82f6;
+  }
+  .a-top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bear-narrator {
+    background: #334155;
+    padding: 6px 18px;
+    border-radius: 30px;
+    font-size: 1.2rem;
+    color: #f8fafc;
+    border: 2px solid #64748b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* 難度切換器 (2選1, 3選1, 4選1) */
+  .mode-selector {
+    background: #0f172a;
+    border: 2px solid #475569;
+    padding: 4px 8px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mode-label {
+    font-size: 0.95rem;
+    color: #cbd5e1;
+    font-weight: bold;
+    margin-left: 4px;
+  }
+  .btn-mode {
+    padding: 5px 14px;
+    font-size: 0.95rem;
+    font-weight: 900;
+    border-radius: 20px;
+    border: 1px solid #64748b;
+    background: #1e293b;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all 0.2s;
+    outline: none;
+  }
+  .btn-mode.active {
+    background: #f59e0b;
+    color: #0f172a;
+    border-color: #fbbf24;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+    transform: scale(1.05);
+  }
+
+  /* 題目電器卡片顯示區 */
+  .target-card-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    padding: 4px 0;
+  }
+  .target-card {
+    background: transparent;
+    border-radius: 20px;
+    transition: transform 0.3s ease;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .real-photo-img {
+    height: 36vh;
+    max-height: 290px;
+    object-fit: contain;
+    border-radius: 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+
+  /* 動態能量圖卡選項列 */
+  .options-row {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    justify-content: center;
+    align-items: center;
+    min-height: 180px;
+  }
+  .opt-card-btn {
+    flex: 1;
+    max-width: 220px;
+    height: 24vh;
+    max-height: 195px;
+    border-radius: 18px;
+    border: 4px solid rgba(255,255,255,0.25);
+    background: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    outline: none;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.4);
+  }
+  .opt-card-btn:active {
+    transform: scale(0.94);
+  }
+  .opt-card-btn img {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+
+  /* ========== B組 樣式 ========== */
+  #game-b {
+    background: #090d16;
+    border: 4px solid #10b981;
+    justify-content: center;
+    gap: 20px;
+    transition: background 0.5s;
+  }
+  #game-b.powered {
+    background: radial-gradient(circle, #fef08a 0%, #ca8a04 50%, #451a03 100%);
+  }
+  .bulb-display {
+    width: 220px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+  #game-b.powered .bulb-display {
+    transform: scale(1.2);
+    filter: drop-shadow(0 0 50px #fff) drop-shadow(0 0 100px #f59e0b);
+    animation: pulse 1s infinite alternate;
+  }
+  .switch-box {
+    text-align: center;
+  }
+  .big-switch {
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #ef4444, #991b1b);
+    border: 8px solid #fecaca;
+    color: #fff;
+    font-size: 2.1rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 12px 0 #7f1d1d, 0 20px 30px rgba(0,0,0,0.6);
+    transition: all 0.1s;
+    outline: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .big-switch:active, .big-switch.pressed {
+    transform: translateY(10px);
+    box-shadow: 0 2px 0 #7f1d1d, 0 8px 15px rgba(0,0,0,0.4);
+    background: linear-gradient(145deg, #22c55e, #15803d);
+    border-color: #bbf7d0;
+  }
+  .switch-tip {
+    margin-top: 15px;
+    font-size: 1.35rem;
+    color: #e2e8f0;
+  }
+
+  /* ========== C組 樣式 ========== */
+  #game-c {
+    background: #000;
+    border: 4px solid #ec4899;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  canvas#canvas-c {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+  }
+  .c-instruction {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.6);
+    border: 2px solid #ec4899;
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-size: 1.3rem;
+    color: #fbcfe8;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* 全螢幕獎勵特效層 (Confetti) */
+  #reward-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1.15); filter: drop-shadow(0 0 40px #fde047); }
+    100% { transform: scale(1.28); filter: drop-shadow(0 0 90px #f59e0b) drop-shadow(0 0 130px #ef4444); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ 電電小熊的能量魔法屋</h1>
+  <div class="nav-buttons">
+    <button class="btn-group btn-a active" onclick="switchGame('a')">A組：能量分類（圖卡版）</button>
+    <button class="btn-group btn-b" onclick="switchGame('b')">B組：按掣通電</button>
+    <button class="btn-group btn-c" onclick="switchGame('c')">C組：感官光影</button>
+  </div>
+  <div class="sound-tip">🔊 點擊畫面即可發聲</div>
+</header>
+
+<main>
+  <canvas id="reward-overlay"></canvas>
+
+  <!-- A組 遊戲區 -->
+  <div id="game-a" class="game-container active">
+    <!-- 頂部指引與難度切換列 -->
+    <div class="a-top-bar">
+      <div class="bear-narrator">
+        <span>🐻 電電小熊：</span>
+        <span id="a-speech">睇下圖卡，幫電器搵出轉化成的能量！</span>
+      </div>
+
+      <!-- 2選1、3選1、4選1 難度切換鈕 -->
+      <div class="mode-selector">
+        <span class="mode-label">難度：</span>
+        <button class="btn-mode active" id="mode-btn-2" onclick="setChoiceMode(2)">2選1</button>
+        <button class="btn-mode" id="mode-btn-3" onclick="setChoiceMode(3)">3選1</button>
+        <button class="btn-mode" id="mode-btn-4" onclick="setChoiceMode(4)">4選1</button>
+      </div>
+    </div>
+
+    <!-- 實物卡片顯示區 -->
+    <div class="target-card-wrapper">
+      <div class="target-card" id="a-target-card" onclick="replayAudioA()">
+        <img class="real-photo-img" id="a-photo" src="手電筒.png" alt="電器圖卡">
+      </div>
+    </div>
+
+    <!-- 動態生成之能量圖卡選項列 -->
+    <div class="options-row" id="a-options-row"></div>
+  </div>
+
+  <!-- B組 遊戲區 -->
+  <div id="game-b" class="game-container">
+    <div class="bulb-display" id="b-bulb">
+      <svg id="b-bulb-svg" viewBox="0 0 100 100" width="160" height="160">
+        <path d="M50 15 A25 25 0 0 0 25 40 C25 52 35 60 38 70 L62 70 C65 60 75 52 75 40 A25 25 0 0 0 50 15 Z" fill="#64748b" stroke="#334155" stroke-width="3"/>
+        <rect x="40" y="72" width="20" height="6" fill="#94a3b8" rx="2"/>
+        <rect x="42" y="80" width="16" height="6" fill="#94a3b8" rx="2"/>
+        <path d="M46 88 L54 88" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="switch-box">
+      <button class="big-switch" id="b-btn" onclick="triggerB()">
+        <span style="font-size:3rem;line-height:1;">🔴</span>
+        <span>按我通電</span>
+      </button>
+      <div class="switch-tip">💡 拍打大按掣 或 按鍵盤 [空格鍵] 接通電路！</div>
+    </div>
+  </div>
+
+  <!-- C組 遊戲區 -->
+  <div id="game-c" class="game-container">
+    <div class="c-instruction">👀 凝視或觸碰螢幕任意位置，綻放彩虹能量</div>
+    <canvas id="canvas-c"></canvas>
+  </div>
+</main>
+
+<script>
+/* ========================
+   Web Audio API 音效生成引擎
+   ======================== */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSuccessChord() {
+  ensureAudio();
+  const notes = [523.25, 659.25, 783.99, 1046.50];
+  notes.forEach((freq, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.1);
+    gain.gain.setValueAtTime(0, audioCtx.currentTime + idx * 0.1);
+    gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + idx * 0.1 + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.1 + 0.8);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + idx * 0.1);
+    osc.stop(audioCtx.currentTime + idx * 0.1 + 0.85);
+  });
+}
+
+function playGentleError() {
+  ensureAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.3);
+  gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.35);
+}
+
+function playPowerOnFanfare() {
+  ensureAudio();
+  const clickOsc = audioCtx.createOscillator();
+  const clickGain = audioCtx.createGain();
+  clickOsc.type = 'square';
+  clickOsc.frequency.setValueAtTime(120, audioCtx.currentTime);
+  clickGain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+  clickOsc.connect(clickGain);
+  clickGain.connect(audioCtx.destination);
+  clickOsc.start();
+  clickOsc.stop(audioCtx.currentTime + 0.09);
+
+  const melody = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
+  melody.forEach((freq, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
+    gain.gain.setValueAtTime(0, audioCtx.currentTime + idx * 0.08);
+    gain.gain.linearRampToValueAtTime(0.35, audioCtx.currentTime + idx * 0.08 + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.08 + 0.6);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + idx * 0.08);
+    osc.stop(audioCtx.currentTime + idx * 0.08 + 0.65);
+  });
+}
+
+function playChime(freq = 587.33) {
+  ensureAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.8);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 1.85);
+}
+
+function speakCantonese(text) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-HK';
+    utterance.rate = 0.85;
+    utterance.pitch = 1.1;
+    window.speechSynthesis.speak(utterance);
+  }
+}
+
+/* ========================
+   4 大能量圖卡定義（完全替換為圖卡模式）
+   ======================== */
+const allEnergyOptions = [
+  { type: "light", title: "光能", img: "光能.png", borderColor: "#eab308" },
+  { type: "sound", title: "聲能", img: "聲能.png", borderColor: "#475569" },
+  { type: "heat",  title: "熱能", img: "熱能.png", borderColor: "#ef4444" },
+  { type: "wind",  title: "風能", img: "風能.png", borderColor: "#0284c7" }
+];
+
+/* ========================
+   A組：8款真實電器圖卡清單
+   ======================== */
+const itemsA = [
+  { title: "手電筒", type: "light", img: "手電筒.png", hint: "手電筒照亮房間，變成光能！" },
+  { title: "多士爐", type: "heat",  img: "多士爐.png", hint: "多士爐烘烤麵包，變成熱能！" },
+  { title: "音響",   type: "sound", img: "音響.png",   hint: "音響播放音樂，變成聲能！" },
+  { title: "揚聲器", type: "sound", img: "揚聲器.png", hint: "揚聲器發出聲響，變成聲能！" },
+  { title: "暖風機", type: "heat",  img: "暖風機.png", hint: "暖風機吹出暖氣，變成熱能！" },
+  { title: "電風扇", type: "wind",  img: "電風扇.png", hint: "電風扇旋轉送風，變成風能！" },
+  { title: "電熱水壺", type: "heat", img: "電熱水壺.png", hint: "電熱水壺煮熱水，變成熱能！" },
+  { title: "檯燈",   type: "light", img: "檯燈.png",   hint: "檯燈發光照亮，變成光能！" }
+];
+
+let currentAIdx = 0;
+let currentChoiceMode = 2; // 預設 2選1
+
+/* 難度模式切換函數 (2選1, 3選1, 4選1) */
+function setChoiceMode(n) {
+  ensureAudio();
+  currentChoiceMode = n;
+  document.getElementById('mode-btn-2').classList.toggle('active', n === 2);
+  document.getElementById('mode-btn-3').classList.toggle('active', n === 3);
+  document.getElementById('mode-btn-4').classList.toggle('active', n === 4);
+  renderOptionsA();
+  speakCantonese("已切換為 " + n + " 選 1 模式");
+}
+
+/* 動態生成 2選1 / 3選1 / 4選1 能量圖卡選項 */
+function renderOptionsA() {
+  const item = itemsA[currentAIdx];
+  const correctType = item.type;
+  
+  // 取得正確能量圖卡選項
+  const correctOpt = allEnergyOptions.find(o => o.type === correctType);
+  
+  // 取得所有干擾能量圖卡選項並隨機打亂
+  const distractors = allEnergyOptions.filter(o => o.type !== correctType).sort(() => Math.random() - 0.5);
+  
+  // 依難度模式抽取干擾選項 (2選1抽1個，3選1抽2個，4選1抽3個)
+  const neededDistractors = distractors.slice(0, currentChoiceMode - 1);
+  
+  // 合併正確答案並隨機打亂位置（確保答案不會固定在某一格）
+  const activeOptions = [correctOpt, ...neededDistractors].sort(() => Math.random() - 0.5);
+  
+  const row = document.getElementById('a-options-row');
+  row.innerHTML = '';
+  
+  activeOptions.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-card-btn';
+    btn.style.borderColor = opt.borderColor;
+    btn.onclick = () => chooseA(opt.type);
+    btn.innerHTML = `<img src="${opt.img}" alt="${opt.title}圖卡">`;
+    row.appendChild(btn);
+  });
+}
+
+function updateAItem() {
+  const item = itemsA[currentAIdx];
+  const imgEl = document.getElementById('a-photo');
+  imgEl.src = item.img;
+  document.getElementById('a-speech').textContent = '電電小熊：「' + item.title + '」係咩能量？';
+  renderOptionsA();
+}
+
+function replayAudioA() {
+  const item = itemsA[currentAIdx];
+  speakCantonese(item.title + "，係邊種能量？");
+}
+
+function chooseA(selectedType) {
+  const item = itemsA[currentAIdx];
+  const card = document.getElementById('a-target-card');
+
+  if (selectedType === item.type) {
+    playSuccessChord();
+    triggerConfetti();
+    card.style.transform = "scale(1.12) rotate(2deg)";
+    speakCantonese("好叻呀！" + item.hint);
+    document.getElementById('a-speech').textContent = "答啱喇！" + item.hint;
+
+    setTimeout(() => {
+      card.style.transform = "scale(1) rotate(0deg)";
+      currentAIdx = (currentAIdx + 1) % itemsA.length;
+      updateAItem();
+    }, 2200);
+  } else {
+    playGentleError();
+    card.style.transform = "translateX(-16px)";
+    setTimeout(() => card.style.transform = "translateX(16px)", 100);
+    setTimeout(() => {
+      card.style.transform = "translateX(0)";
+    }, 250);
+    speakCantonese("再試下啦，" + item.title + "係邊種能量？");
+  }
+}
+
+/* ========================
+   組別切換控制
+   ======================== */
+function switchGame(group) {
+  ensureAudio();
+  document.querySelectorAll('.game-container').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.btn-group').forEach(el => el.classList.remove('active'));
+
+  document.getElementById('game-' + group).classList.add('active');
+  document.querySelector('.btn-' + group).classList.add('active');
+
+  if (group === 'a') {
+    speakCantonese('睇下圖卡，幫電器搵出它轉化成的能量！');
+  } else if (group === 'b') {
+    speakCantonese('拍打大按掣，接通電路！');
+  } else if (group === 'c') {
+    speakCantonese('輕輕掂下螢幕，睇下光影世界！');
+    initCanvasC();
+  }
+}
+
+/* ========================
+   B組：按掣通電開關
+   ======================== */
+let bTimeout = null;
+function triggerB() {
+  const container = document.getElementById('game-b');
+  const bulbSvg = document.getElementById('b-bulb-svg');
+  const btn = document.getElementById('b-btn');
+
+  btn.classList.add('pressed');
+  setTimeout(() => btn.classList.remove('pressed'), 200);
+
+  playPowerOnFanfare();
+  triggerConfetti();
+
+  container.classList.add('powered');
+  bulbSvg.innerHTML = `
+    <circle cx="50" cy="40" r="35" fill="#fef08a" opacity="0.4"/>
+    <path d="M50 15 A25 25 0 0 0 25 40 C25 52 35 60 38 70 L62 70 C65 60 75 52 75 40 A25 25 0 0 0 50 15 Z" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="40" y="72" width="20" height="6" fill="#cbd5e1" rx="2"/>
+    <rect x="42" y="80" width="16" height="6" fill="#94a3b8" rx="2"/>
+    <path d="M46 88 L54 88" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+    <line x1="42" y1="40" x2="58" y2="40" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+  `;
+  speakCantonese("著燈喇！通電成功！");
+
+  if (bTimeout) clearTimeout(bTimeout);
+  bTimeout = setTimeout(() => {
+    container.classList.remove('powered');
+    bulbSvg.innerHTML = `
+      <path d="M50 15 A25 25 0 0 0 25 40 C25 52 35 60 38 70 L62 70 C65 60 75 52 75 40 A25 25 0 0 0 50 15 Z" fill="#64748b" stroke="#334155" stroke-width="3"/>
+      <rect x="40" y="72" width="20" height="6" fill="#94a3b8" rx="2"/>
+      <rect x="42" y="80" width="16" height="6" fill="#94a3b8" rx="2"/>
+      <path d="M46 88 L54 88" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+    `;
+  }, 4500);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (document.getElementById('game-b').classList.contains('active')) triggerB();
+  }
+});
+
+/* ========================
+   C組：感官光影探索 (Snoezelen Canvas)
+   ======================== */
+let canvasC, ctxC;
+let particlesC = [];
+let animIdC = null;
+
+function initCanvasC() {
+  canvasC = document.getElementById('canvas-c');
+  ctxC = canvasC.getContext('2d');
+  resizeCanvasC();
+  particlesC = [];
+  for (let i = 0; i < 3; i++) {
+    createRipple(canvasC.width / 2, canvasC.height / 2, i * 40);
+  }
+  if (!animIdC) loopC();
+}
+
+function resizeCanvasC() {
+  if (!canvasC) return;
+  canvasC.width = canvasC.parentElement.clientWidth;
+  canvasC.height = canvasC.parentElement.clientHeight;
+}
+window.addEventListener('resize', resizeCanvasC);
+
+function createRipple(x, y, initialR = 0) {
+  const colors = ['#f43f5e', '#38bdf8', '#fbbf24', '#a855f7', '#34d399', '#f472b6'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  particlesC.push({
+    x: x, y: y, radius: initialR,
+    maxRadius: 180 + Math.random() * 100,
+    color: color, alpha: 0.9, speed: 2 + Math.random() * 2
+  });
+}
+
+function handleTouchC(e) {
+  e.preventDefault();
+  const rect = canvasC.getBoundingClientRect();
+  const touches = e.touches ? e.touches : [e];
+  const freqs = [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+
+  for (let i = 0; i < touches.length; i++) {
+    const x = touches[i].clientX - rect.left;
+    const y = touches[i].clientY - rect.top;
+    for (let k = 0; k < 4; k++) {
+      setTimeout(() => createRipple(x, y, k * 20), k * 120);
+    }
+    const randFreq = freqs[Math.floor(Math.random() * freqs.length)];
+    playChime(randFreq);
+  }
+}
+
+const gameCEl = document.getElementById('game-c');
+gameCEl.addEventListener('mousedown', handleTouchC);
+gameCEl.addEventListener('touchstart', handleTouchC, { passive: false });
+
+function loopC() {
+  ctxC.fillStyle = 'rgba(0, 0, 0, 0.15)';
+  ctxC.fillRect(0, 0, canvasC.width, canvasC.height);
+
+  for (let i = particlesC.length - 1; i >= 0; i--) {
+    const p = particlesC[i];
+    p.radius += p.speed;
+    p.alpha -= 0.01;
+
+    ctxC.save();
+    ctxC.beginPath();
+    ctxC.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctxC.strokeStyle = p.color;
+    ctxC.lineWidth = 6;
+    ctxC.shadowBlur = 20;
+    ctxC.shadowColor = p.color;
+    ctxC.globalAlpha = Math.max(p.alpha, 0);
+    ctxC.stroke();
+    ctxC.restore();
+
+    if (p.alpha <= 0 || p.radius >= p.maxRadius) {
+      particlesC.splice(i, 1);
+    }
+  }
+
+  if (particlesC.length === 0 && Math.random() < 0.03) {
+    createRipple(canvasC.width / 2 + (Math.random()-0.5)*80, canvasC.height / 2 + (Math.random()-0.5)*80);
+  }
+  animIdC = requestAnimationFrame(loopC);
+}
+
+/* 全螢幕獎勵特效 (Confetti) */
+const rewardCanvas = document.getElementById('reward-overlay');
+const rewardCtx = rewardCanvas.getContext('2d');
+let confettis = [];
+
+function resizeRewardCanvas() {
+  rewardCanvas.width = window.innerWidth;
+  rewardCanvas.height = window.innerHeight;
+}
+resizeRewardCanvas();
+window.addEventListener('resize', resizeRewardCanvas);
+
+function triggerConfetti() {
+  confettis = [];
+  const colors = ['#f59e0b', '#3b82f6', '#10b981', '#ec4899', '#8b5cf6', '#ef4444'];
+  for (let i = 0; i < 90; i++) {
+    confettis.push({
+      x: window.innerWidth / 2, y: window.innerHeight / 2,
+      vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.5) * 18 - 4,
+      size: Math.random() * 12 + 6, color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: 1, rotation: Math.random() * 360, rotSpeed: (Math.random() - 0.5) * 10
+    });
+  }
+}
+
+function updateConfetti() {
+  rewardCtx.clearRect(0, 0, rewardCanvas.width, rewardCanvas.height);
+  for (let i = confettis.length - 1; i >= 0; i--) {
+    const c = confettis[i];
+    c.x += c.vx;
+    c.y += c.vy;
+    c.vy += 0.35;
+    c.alpha -= 0.012;
+    c.rotation += c.rotSpeed;
+
+    rewardCtx.save();
+    rewardCtx.translate(c.x, c.y);
+    rewardCtx.rotate((c.rotation * Math.PI) / 180);
+    rewardCtx.fillStyle = c.color;
+    rewardCtx.globalAlpha = Math.max(c.alpha, 0);
+    rewardCtx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size);
+    rewardCtx.restore();
+
+    if (c.alpha <= 0) confettis.splice(i, 1);
+  }
+  requestAnimationFrame(updateConfetti);
+}
+updateConfetti();
+updateAItem();
+</script>
+</body>
+</html>
